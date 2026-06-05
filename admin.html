@@ -63,6 +63,12 @@ th{background:#27507c;color:#fff;}
 <script>
 const get = k => JSON.parse(localStorage.getItem(k) || '[]');
 const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+if(!localStorage.getItem('admins')) localStorage.setItem('admins', JSON.stringify([{id:'admin', password:'admin123'}]));
+if(!localStorage.getItem('students')) localStorage.setItem('students', '[]');
+if(!localStorage.getItem('faculty')) localStorage.setItem('faculty', '[]');
+if(!localStorage.getItem('subjects')) localStorage.setItem('subjects', '[]');
+if(!localStorage.getItem('questions')) localStorage.setItem('questions', '[]');
+if(!localStorage.getItem('feedback')) localStorage.setItem('feedback', '[]');
 function logout(){ localStorage.removeItem('loggedInUserId'); localStorage.removeItem('loggedInUserType'); window.location.href='index.html'; }
 function showSection(type){
 const content = document.getElementById('content');
@@ -133,9 +139,9 @@ content.innerHTML = html;
 }
 
 function addStudent(){
-const name = prompt('Student name:'); if(!name) return;
-const id = prompt('Student ID (unique):'); if(!id) return;
-const password = prompt('Set password for student:', 'student123') || '';
+const name = (prompt('Student name:') || '').trim(); if(!name) return;
+const id = (prompt('Student ID (unique):') || '').trim(); if(!id) return;
+const password = (prompt('Set password for student:', 'student123') || '').trim();
 const students = get('students');
 if(students.find(s=>s.id===id)){ alert('ID exists'); return; }
 students.push({name,id,password});
@@ -145,9 +151,9 @@ showSection('students');
 
 function editStudent(i){
 const students = get('students'); const s = students[i]; if(!s) return;
-const name = prompt('Edit name:', s.name) || s.name;
-const id = prompt('Edit ID:', s.id) || s.id;
-const password = prompt('Edit password:', s.password) || s.password;
+const name = (prompt('Edit name:', s.name) || s.name).trim();
+const id = (prompt('Edit ID:', s.id) || s.id).trim();
+const password = (prompt('Edit password:', s.password) || s.password).trim();
 if(id!==s.id && students.find(x=>x.id===id)){ alert('ID exists'); return; }
 students[i] = {name,id,password};
 save('students', students); showSection('students');
@@ -156,29 +162,29 @@ save('students', students); showSection('students');
 function deleteStudent(i){ if(!confirm('Delete?')) return; const students = get('students'); students.splice(i,1); save('students', students); showSection('students'); }
 
 function addFaculty(){
-const name = prompt('Faculty name:'); if(!name) return;
-const id = prompt('Faculty ID (unique):'); if(!id) return;
-const password = prompt('Set password for faculty:', 'fac123') || '';
-const subj = prompt('Enter subject codes (comma separated) this faculty teaches another sub (optional):','') || '';
+const name = (prompt('Faculty name:') || '').trim(); if(!name) return;
+const id = (prompt('Faculty ID (unique):') || '').trim(); if(!id) return;
+const password = (prompt('Set password for faculty:', 'fac123') || '').trim();
+const subj = (prompt('Enter subject codes (comma separated) this faculty teaches another sub (optional):','') || '').trim();
 const subjects = subj.split(',').map(s=>s.trim()).filter(Boolean);
 const fac = get('faculty'); if(fac.find(f=>f.id===id)){ alert('ID exists'); return; }
 fac.push({name,id,password,subjects}); save('faculty', fac); showSection('faculty');
 }
 function editFaculty(i){
 const fac = get('faculty'); const f = fac[i]; if(!f) return;
-const name = prompt('Edit name:', f.name) || f.name;
-const id = prompt('Edit ID:', f.id) || f.id;
-const password = prompt('Edit password:', f.password) || f.password;
-const subj = prompt('Edit subject codes (comma separated):', (f.subjects||[]).join(', ')) || '';
+const name = (prompt('Edit name:', f.name) || f.name).trim();
+const id = (prompt('Edit ID:', f.id) || f.id).trim();
+const password = (prompt('Edit password:', f.password) || f.password).trim();
+const subj = (prompt('Edit subject codes (comma separated):', (f.subjects||[]).join(', ')) || '').trim();
 const subjects = subj.split(',').map(s=>s.trim()).filter(Boolean);
 if(id!==f.id && fac.find(x=>x.id===id)){ alert('ID exists'); return; }
 fac[i] = {name,id,password,subjects}; save('faculty', fac); showSection('faculty');
 }
 function deleteFaculty(i){ if(!confirm('Delete?')) return; const fac = get('faculty'); fac.splice(i,1); save('faculty', fac); showSection('faculty'); }
 /* Subjects */
-function addSubject(){ const code = prompt('Subject Code (unique):'); if(!code) return; const name = prompt('Subject Name:'); if(!name) return;
+function addSubject(){ const code = (prompt('Subject Code (unique):') || '').trim(); if(!code) return; const name = (prompt('Subject Name:') || '').trim(); if(!name) return;
 const subs = get('subjects'); if(subs.find(s=>s.code===code)){ alert('Code exists'); return; } subs.push({code,name}); save('subjects', subs); showSection('subjects'); }
-function editSubject(i){ const subs = get('subjects'); const s = subs[i]; if(!s) return; const code = prompt('Edit code:', s.code)||s.code; const name = prompt('Edit name:', s.name)||s.name;
+function editSubject(i){ const subs = get('subjects'); const s = subs[i]; if(!s) return; const code = (prompt('Edit code:', s.code)||s.code).trim(); const name = (prompt('Edit name:', s.name)||s.name).trim();
 if(code!==s.code && subs.find(x=>x.code===code)){ alert('Code exists'); return; } subs[i]={code,name}; save('subjects', subs); showSection('subjects'); }
 function deleteSubject(i){ if(!confirm('Delete?')) return; const subs = get('subjects'); subs.splice(i,1); save('subjects', subs); showSection('subjects'); }
 /* Questions */

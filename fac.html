@@ -115,7 +115,8 @@
       <h2>Dashboard Summary</h2>
       <div class="summary-item" id="total-subjects">Total Subjects: 0</div>
       <div class="summary-item green" id="total-feedbacks">Total Feedbacks: 0</div>
-      <div class="summary-item yellow" id="with-comments">Subjects with Feedback: 0</div>
+      <div class="summary-item yellow" id="pending-reviews">Pending Reviews: 0</div>
+      <div class="summary-item" id="with-comments">Subjects with Feedback: 0</div>
     </aside>
     <main class="main-content">
       <h2 id="faculty-name">Faculty: </h2>
@@ -125,6 +126,16 @@
   <div class="footer">&copy; 2025 Student Feedback Portal</div>
   <script>
     const get = key => JSON.parse(localStorage.getItem(key) || '[]');
+    const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    function ensureStorage() {
+      if(!localStorage.getItem('admins')) localStorage.setItem('admins', JSON.stringify([{id:'admin', password:'admin123'}]));
+      if(!localStorage.getItem('students')) localStorage.setItem('students', '[]');
+      if(!localStorage.getItem('faculty')) localStorage.setItem('faculty', '[]');
+      if(!localStorage.getItem('subjects')) localStorage.setItem('subjects', '[]');
+      if(!localStorage.getItem('questions')) localStorage.setItem('questions', '[]');
+      if(!localStorage.getItem('feedback')) localStorage.setItem('feedback', '[]');
+    }
+    ensureStorage();
     function currentUser() {
       return {
         id: localStorage.getItem('loggedInUserId'),
@@ -154,7 +165,9 @@
       const totalSubjects = (faculty.subjects || []).length;
       document.getElementById('total-subjects').textContent = "Total Subjects: " + totalSubjects;
       const feedbackForFaculty = feedbackList.filter(f => (faculty.subjects || []).includes(f.subject));
+      const pendingReviews = feedbackForFaculty.filter(fb => !fb.reviewed).length;
       document.getElementById('total-feedbacks').textContent = "Total Feedbacks: " + feedbackForFaculty.length;
+      document.getElementById('pending-reviews').textContent = "Pending Reviews: " + pendingReviews;
       const container = document.getElementById("subjects-container");
       container.innerHTML = '';
       let subjectsWithFb = 0;
@@ -179,14 +192,17 @@
               const student = (students.find(s => s.id === fb.studentId) || {}).name || fb.studentId;
               const answers = Object.entries(fb.answers || {}).map(([k, v]) => `<div><strong>${k}:</strong> ${v}</div>`).join('');
               const comments = fb.comments ? `<div><strong>Comments:</strong> ${fb.comments}</div>` : '';
+              const reviewedClass = fb.reviewed ? 'background:#d4f1d4; border-color:#a3d3a3;' : '';
+              const markButton = fb.reviewed ? '<span style="color:#218c4f;font-weight:700;">Reviewed</span>' : `<button class="btn-feedback" onclick="markReviewed('${code}', '${fb.studentId}', '${fb.timestamp}')">Mark Reviewed</button>`;
               return `
-                <div class="feedback-item">
-                  <div style="display:flex;justify-content:space-between;">
-                    <strong></strong>
+                <div class="feedback-item" style="${reviewedClass}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong>${student}</strong>
                     <span style="font-size: 12px; color: gray;">${new Date(fb.timestamp).toLocaleString()}</span>
                   </div>
                   ${answers}
                   ${comments}
+                  <div style="margin-top:8px">${markButton}</div>
                 </div>
               `;
             }).join('')}
@@ -201,6 +217,14 @@
       const isVisible = el.style.display === "block";
       document.querySelectorAll('.feedback-list').forEach(f => f.style.display = 'none');
       el.style.display = isVisible ? "none" : "block";
+    }
+    function markReviewed(subject, studentId, timestamp) {
+      const feedbackList = get('feedback');
+      const item = feedbackList.find(fb => fb.subject === subject && fb.studentId === studentId && fb.timestamp === timestamp);
+      if (!item) return;
+      item.reviewed = true;
+      save('feedback', feedbackList);
+      renderDashboard();
     }
     renderDashboard();
   </script>

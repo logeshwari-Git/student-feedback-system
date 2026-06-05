@@ -52,7 +52,7 @@ if(!localStorage.getItem('feedback')) localStorage.setItem('feedback', '[]');
 document.getElementById('loginForm').addEventListener('submit', function(e){
   e.preventDefault();
   const userId = document.getElementById('userId').value.trim();
-  const password = document.getElementById('password').value;
+  const password = document.getElementById('password').value.trim();
   const admins = JSON.parse(localStorage.getItem('admins') || '[]');
   const students = JSON.parse(localStorage.getItem('students') || '[]');
   const faculty = JSON.parse(localStorage.getItem('faculty') || '[]');

@@ -62,6 +62,15 @@
 <script>
 const get = k => JSON.parse(localStorage.getItem(k) || '[]');
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+function ensureStorage() {
+  if(!localStorage.getItem('admins')) localStorage.setItem('admins', JSON.stringify([{id:'admin', password:'admin123'}]));
+  if(!localStorage.getItem('students')) localStorage.setItem('students', '[]');
+  if(!localStorage.getItem('faculty')) localStorage.setItem('faculty', '[]');
+  if(!localStorage.getItem('subjects')) localStorage.setItem('subjects', '[]');
+  if(!localStorage.getItem('questions')) localStorage.setItem('questions', '[]');
+  if(!localStorage.getItem('feedback')) localStorage.setItem('feedback', '[]');
+}
+ensureStorage();
 function currentUser() {
   return {
     id: localStorage.getItem('loggedInUserId'),
@@ -71,20 +80,28 @@ function currentUser() {
 const user = currentUser();
 if (!user.id || user.type !== 'student') {
   alert('Please login as a student');
-  window.location.href = 'login.html';
+  window.location.href = 'index.html';
 }
+const students = get('students');
+const student = students.find(s => s.id === user.id) || { name: user.id };
 const subjects = get('subjects');
 const subjectSelect = document.getElementById('subject');
 const feedback = get('feedback').filter(f => f.studentId === user.id);
 const submittedSubjects = feedback.map(f => f.subject);
 
-subjects.forEach(s => {
-  const opt = document.createElement('option');
-  opt.value = s.code;
-  opt.textContent = `${s.name} (${s.code})`;
-  if (submittedSubjects.includes(s.code)) opt.disabled = true;
-  subjectSelect.appendChild(opt);
-});
+document.getElementById('page-title').textContent = `Welcome, ${student.name}`;
+if (subjects.length === 0) {
+  document.getElementById('page-title').textContent = 'No subjects configured yet. Please contact admin.';
+  document.getElementById('fbform').style.display = 'none';
+} else {
+  subjects.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.code;
+    opt.textContent = `${s.name} (${s.code})`;
+    if (submittedSubjects.includes(s.code)) opt.disabled = true;
+    subjectSelect.appendChild(opt);
+  });
+}
 document.getElementById('subject').addEventListener('change', function () {
   const selectedCode = this.value;
   const selectedText = this.options[this.selectedIndex].text;
@@ -102,6 +119,10 @@ function renderQuestions() {
   const questions = get('questions');
   const area = document.getElementById('questions-area');
   area.innerHTML = '';
+  if (questions.length === 0) {
+    area.innerHTML = '<p style="color:#555;">No questions configured yet. Admin must add questions first.</p>';
+    return;
+  }
   questions.forEach((q, idx) => {
     const wrapper = document.createElement('div');
     wrapper.className = 'question-block';
@@ -141,15 +162,23 @@ document.getElementById('fbform').addEventListener('submit', function (e) {
   }
   const questions = get('questions');
   const answers = {};
+  let valid = true;
   questions.forEach((q, idx) => {
     if (q.type === 'radio') {
       const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
       answers[q.text] = checked ? checked.value : '';
+      if (!checked) valid = false;
     } else {
       const ta = document.querySelector(`textarea[name="q_${idx}"]`);
-      answers[q.text] = ta ? ta.value.trim() : '';
+      const text = ta ? ta.value.trim() : '';
+      answers[q.text] = text;
+      if (!text) valid = false;
     }
   });
+  if (!valid) {
+    alert('Please answer all questions before submitting.');
+    return;
+  }
   const comments = document.getElementById('comments').value.trim();
   const feedbackList = get('feedback');
   feedbackList.push({
@@ -157,6 +186,7 @@ document.getElementById('fbform').addEventListener('submit', function (e) {
     subject: subj,
     answers,
     comments,
+    reviewed: false,
     timestamp: new Date().toISOString()
   });
   save('feedback', feedbackList);
@@ -183,7 +213,6 @@ function logout() {
   window.location.href = 'index.html';
 }
 
-renderQuestions();
 checkAllSubmitted();
 </script>
 </body>
